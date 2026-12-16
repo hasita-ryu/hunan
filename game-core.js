@@ -13,7 +13,7 @@ const HunanCore=(function createHunanCore(){
     const names=[...NAMES];for(let i=0;i<9;i++){const name=names.splice(Math.floor(rand(s)*names.length),1)[0];const base=i%6;const route=[base,(base+2+(i%2))%6,(base+4)%6,(base+1)%6];s.residents.push({id:i,name,kind:i%3,palette:1+Math.floor(rand(s)*7),habit:HABITS[base],memory:SUBJECTS[(base+i)%6],route,offset:Math.floor(rand(s)*22),x:clamp(250+i*390+(rand(s)-.5)*90,40,3800),room:null,roomX:640,dir:"R",moving:false,status:"human",stock:0,suspicion:0,questions:0,observations:0,contact:0,patchUntil:0,lastChange:0});}
     chooseOriginal(s);return s;
   }
-  function chooseOriginal(s){const available=s.residents.filter(n=>n.status==="human");if(!available.length)return;const n=pick(s,available);n.status="original";n.stock=99;n.lastChange=s.elapsed;s.nextSpread=s.elapsed+320;s.pending=null;s.nextOriginal=false;}
+  function chooseOriginal(s){const available=s.residents.filter(n=>n.status==="human"&&n.id!==s.previousOriginal);if(!available.length)return;const n=pick(s,available);n.status="original";s.previousOriginal=n.id;n.stock=99;n.lastChange=s.elapsed;s.nextSpread=s.elapsed+320;s.pending=null;s.nextOriginal=false;}
   function loc(n){return n.room?n.roomX:n.x}
   function playerDist(s,n){return s.player.room===n.room?Math.abs(loc(s.player)-loc(n)):Infinity}
   function nearby(s,range=160){return s.residents.filter(n=>playerDist(s,n)<=range).sort((a,b)=>playerDist(s,a)-playerDist(s,b));}
@@ -43,8 +43,8 @@ const HunanCore=(function createHunanCore(){
     if(n.suspicion>=35)parts.push("こちらに視線を向けた。");
     const msg=parts.join(" ");addCandidate(s,n,item==="camera"?"写真":"観察",msg);return {ok:true,text:msg};
   }
-  function talk(s,id,q){const n=s.residents[id];if(!n||playerDist(s,n)>180)return {ok:false,text:"会話できる距離まで近づいてください。"};n.questions++;n.suspicion+=(q==="direct"?19:n.questions>3?9:3);
-    let reply=q==="habit"?n.habit+"のが日課なんだ。":q==="memory"?n.memory+"なんだ。":q==="direct"?"急にどうしたの？ 変なことを聞くね。":"こんにちは。今日はどう？";
+  function talk(s,id,q){const n=s.residents[id];if(!n||playerDist(s,n)>180)return {ok:false,text:"会話できる距離まで近づいてください。"};n.known=true;n.questions++;n.suspicion+=(q==="direct"?19:n.questions>3?9:3);
+    let reply=q==="habit"?n.habit+"のが日課だよ。":q==="memory"?n.memory+"なんだ。":q==="direct"?"急にどうしたの？ 変なことを聞くね。":"こんにちは。今日はどう？";
     if(n.status!=="human"&&q==="direct")reply=n.status==="original"?"紙なんて、みんな同じでしょう。":"よく分からない。そういうことは聞かないで。";
     else if(n.status!=="human"&&n.questions%3===0)reply=q==="habit"?"いつも通り。特に何も変わっていないよ。":q==="memory"?"……前と同じだよ。":"こんにちは。今日はどう？";
     if(n.suspicion>=45)reply+=" ……もういいかな。";s.lastConversation={id:n.id,detail:reply};addCandidate(s,n,"会話",reply);return {ok:true,text:reply};
@@ -66,12 +66,12 @@ const HunanCore=(function createHunanCore(){
     return true;
   }
   function nextDay(s){if(s.phase!=="result")return false;s.day++;s.sec=0;s.phase="playing";s.result=null;s.lastConversation=null;s.residents.forEach(n=>{n.suspicion=Math.max(0,n.suspicion-14);n.questions=0;n.observations=0;n.contact=0});if(s.nextOriginal)chooseOriginal(s);return true}
-  function startSpread(s){const victims=s.residents.filter(n=>n.status==="human");const donors=s.residents.filter(n=>n.status==="original"||(n.status==="controlled"&&n.stock>0));if(!victims.length||!donors.length)return;const donor=pick(s,donors),target=pick(s,victims);s.pending={donor:donor.id,target:target.id,contact:0};}
+  function startSpread(s){const victims=s.residents.filter(n=>n.status==="human");const donors=s.residents.filter(n=>n.status==="original"||(n.status==="controlled"&&n.stock>0));if(!victims.length||!donors.length)return;const donor=pick(s,donors),ranked=[...victims].sort((a,b)=>(a.room===donor.room?0:500)+Math.abs(a.x-donor.x)-((b.room===donor.room?0:500)+Math.abs(b.x-donor.x))),target=pick(s,ranked.slice(0,3));s.pending={donor:donor.id,target:target.id,contact:0};}
   function advance(s,dt){if(s.phase!=="playing")return;dt=Math.max(0,Math.min(dt,1));s.sec+=dt;s.elapsed+=dt;if(s.sec>=240){s.sec=240;finish(s,"一日が終わった。切断は行われなかった。");return;}
     if(!s.pending&&s.elapsed>=s.nextSpread)startSpread(s);
     for(const n of s.residents){let t=routine(s,n);if(n.status!=="human"&&n.suspicion>=45&&playerDist(s,n)<800)t={room:s.player.room,pos:loc(s.player)};
       if(s.pending?.donor===n.id){const victim=s.residents[s.pending.target];t={room:victim.room,pos:loc(victim)};}
-      travel(n,t,dt,n.suspicion>=45&&n.status!=="human"?155:105+n.id*4);
+      travel(n,t,dt,s.pending?.donor===n.id?205:n.suspicion>=45&&n.status!=="human"?155:105+n.id*4);
       if(n.status!=="human"&&n.suspicion>=45&&playerDist(s,n)<44){n.contact+=dt;if(n.contact>2.2){lose(s,"紙片を貼り付けられ、支配された。");return;}}else n.contact=Math.max(0,n.contact-dt*1.8);
       n.suspicion=Math.max(0,n.suspicion-dt*.018);
     }

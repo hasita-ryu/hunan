@@ -1,0 +1,156 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>HUNAN — MORNING TRIAL</title><style>
+*{box-sizing:border-box}body{margin:0;background:#e8e0d0;color:#382b25;font:15px/1.5 system-ui,sans-serif}button,input,select{font:inherit}button{border:1px solid #9d8e7e;background:#f5eddf;color:#382b25;padding:9px 15px;cursor:pointer;border-radius:4px;touch-action:none}button:hover,button.active{background:#d9c8ae}button.primary{background:#8e3936;color:#fff;border-color:#8e3936;font-weight:700}button:disabled{opacity:.4}main{max-width:1200px;margin:auto;padding:16px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #a79887;padding-bottom:12px;margin-bottom:12px;gap:10px}h1{font-size:32px;letter-spacing:.18em;margin:0;line-height:1}small,.muted{color:#756557;font-size:12px}h2{margin:0 0 8px;font-size:20px}p{margin:5px 0 10px}#editor{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:14px}.panel{border:1px solid #b5a38d;background:#f6efe2;padding:12px}.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}canvas{display:block;width:100%;height:auto;touch-action:none;border:1px solid #a99880;background:#d9ccb5}#parts{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:12px 0}#parts button{padding:6px 3px;font-size:13px}.field{display:grid;grid-template-columns:95px 1fr 45px;gap:8px;align-items:center;margin:9px 0}.field input{width:100%;accent-color:#8e3936}.field output{font-variant-numeric:tabular-nums;text-align:right}.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;margin:10px 0;color:#645548}.stats span{padding:7px;background:#e9ddc9}#game,#result{display:none}#game{position:relative}.hud{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:#3e332c;color:#f8efdf;padding:9px 12px;font-variant-numeric:tabular-nums}.hud strong{font-size:22px}.tasks{display:flex;gap:12px;font-size:13px;flex-wrap:wrap}.done{color:#c7d8a8}.controls{display:flex;justify-content:space-between;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}.controls button{min-width:62px;min-height:44px}.controls .primary{min-width:124px}#result{text-align:center;padding:40px 12px}.time{font-size:56px;letter-spacing:-.04em;font-weight:700;font-variant-numeric:tabular-nums}#hint{min-height:25px;font-size:13px;color:#5e4b3b;margin-top:6px}#gameCanvas{aspect-ratio:16/8.3}a{color:inherit}@media(max-width:700px){main{padding:8px}#editor{grid-template-columns:1fr}header h1{font-size:24px}.panel{padding:8px}#builder{max-height:340px;object-fit:contain}.field{margin:5px 0}.controls button{min-height:42px;padding:6px 10px}.hud strong{font-size:17px}.tasks{font-size:11px;gap:6px}}@media(orientation:landscape) and (max-height:560px){main{padding:5px}header{padding:4px;margin-bottom:4px}header h1{font-size:19px}#editor{grid-template-columns:1fr 1fr;gap:6px}#builder{max-height:70vh;object-fit:contain}.panel{padding:6px}#parts{margin:5px 0}.field{margin:3px 0}#gameCanvas{max-height:64vh;object-fit:contain}.controls{margin:3px 0}.hud{padding:4px 8px}#hint{margin:0}.stats{margin:4px 0}}</style></head>
+<body><main><header><div><h1>HUNAN</h1><small>MORNING TRIAL / 01</small></div><div id="best">BEST —</div></header>
+<section id="editor"><div class="panel"><h2>01 / 人間を組み立てる</h2><canvas id="builder" width="680" height="470" aria-label="身体パーツの組み立て"></canvas><p class="muted">パーツを選択して丸い接続点をドラッグ。右の調整欄でも位置や大きさを変更できます。</p><div class="toolbar"><button id="reset">初期配置に戻す</button><button id="random">変な身体を試す</button></div></div><div class="panel"><h2>身体の設計</h2><div class="toolbar" id="styles"></div><div id="parts"></div><div id="fields"></div><div class="stats" id="stats"></div><p class="muted">腕の付け根・長さが手の到達範囲に、足の位置・長さが歩行に影響。目の位置・向きによって視界が変わります。</p><button class="primary" id="start">出勤スタート →</button><p class="muted">目標：歯を磨く、鞄を持つ、会社に到着する。時間はスタート時から計測。</p></div></section>
+<section id="game"><div class="hud"><strong id="clock">00:00.000</strong><div class="tasks"><span id="taskBrush">○ 歯磨き</span><span id="taskBag">○ 鞄</span><span id="taskWork">○ 出勤</span></div><span id="place">自宅</span><button id="abort">設計に戻る</button></div><canvas id="gameCanvas" width="1024" height="530" aria-label="横から見た出勤タイムアタック"></canvas><div class="controls"><div class="toolbar"><button data-key="left">◀</button><button data-key="right">▶</button><button data-key="jump">ジャンプ</button></div><div class="toolbar"><button id="aimAuto">自動照準 ON</button><button data-key="act" class="primary" id="act">操作 / E</button></div></div><div id="hint"></div><small>PC：A/D または ←/→ 移動、Space ジャンプ、E 長押し操作。画面を押すと手動で手を向ける。スマホ：画面のボタンで操作。</small></section>
+<section id="result" class="panel"><small>MORNING COMPLETE</small><h2>出勤完了！</h2><div class="time" id="finalTime"></div><p id="resultText"></p><div class="toolbar" style="justify-content:center"><button id="retry" class="primary">同じ身体で再挑戦</button><button id="editAgain">身体を作り直す</button></div></section></main><script>
+const PALETTE={o:'#C49A58',b:'#45291F',t:'#A68567',c:'#E3D7BF',g:'#777C60',f:'#B9A388',e:'#211A17',r:'#903232'};
+const RAW=[
+{name:'TALL',colors:'obtcgfbbe',L:[
+'M64 168 L97 150 L117 217 L79 252 L55 218Z',
+'M73 123 L106 122 L127 238 L132 318 L121 394 L118 482 L52 482 L85 455 L67 385 L44 303 L57 208Z',
+'M102 124 L117 157 L133 237 L150 333 L124 317 L125 421 L93 397 L64 317 L63 190Z',
+'M89 132 L112 152 L118 232 L122 332 L68 298 L47 280 L68 184Z',
+'M104 128 L115 137 L105 199 L84 260 L31 337 L34 284 L29 258 L61 153Z',
+'M68 45 L92 74 L106 86 L99 115 L85 128 L61 124 L50 116 L38 104 L48 84Z',
+'M34 65 L71 23 L133 31 L162 93 L146 123 L148 161 L132 183 L109 144 L94 111 L99 88 L88 76 L69 48 L56 76Z',
+'M105 85 L122 76 L142 110 L132 150 L116 133 L105 109Z',
+'M61 76 L71 78 L68 92 L60 90Z'],R:[
+'M140 171 L101 150 L92 210 L134 256 L145 224Z',
+'M131 123 L96 123 L84 229 L75 324 L76 384 L92 482 L144 482 L110 459 L142 377 L170 298 L147 208Z',
+'M103 124 L77 164 L66 224 L61 325 L74 329 L64 402 L119 391 L143 327 L145 186Z',
+'M115 132 L95 156 L78 220 L68 311 L128 307 L168 270 L139 180Z',
+'M100 128 L86 141 L104 192 L132 250 L163 313 L160 277 L166 265 L148 157Z',
+'M136 43 L109 69 L102 82 L99 119 L121 127 L135 122 L159 112 L173 98 L157 86Z',
+'M178 60 L137 15 L60 35 L37 81 L66 119 L50 169 L86 161 L87 136 L106 116 L112 85 L113 76 L131 49 L148 76Z',
+'M102 86 L78 76 L55 116 L77 138 L93 138 L101 108Z',
+'M143 77 L134 78 L136 90 L144 91Z']},
+{name:'ROUND',colors:'rbtrcfbbe',L:[
+'M71 285 L124 258 L156 321 L109 371 L60 331Z',
+'M78 218 L128 212 L170 260 L190 338 L173 396 L127 482 L60 482 L75 459 L53 422 L26 378 L22 319Z',
+'M76 244 L124 229 L161 263 L189 337 L168 399 L152 424 L113 422 L59 404 L33 376 L31 313Z',
+'M76 219 L109 225 L138 279 L126 310 L89 351 L43 374 L19 380 L16 341 L23 298 L51 258Z',
+'M117 209 L144 224 L161 263 L191 342 L144 316 L99 282 L105 252Z',
+'M76 145 L102 156 L130 189 L127 207 L105 223 L76 221 L61 212 L41 190 L57 167Z',
+'M161 167 L182 162 L194 175 L197 201 L176 216 L155 208Z',
+'M71 140 L121 124 L153 135 L166 164 L163 198 L141 220 L116 197 L101 172Z',
+'M65 167 L76 169 L72 183 L64 180Z'],R:[
+'M133 289 L74 258 L56 316 L101 375 L141 332Z',
+'M126 218 L76 213 L42 256 L19 346 L27 405 L85 482 L137 482 L124 452 L153 415 L174 376 L178 319Z',
+'M131 239 L79 233 L35 258 L25 332 L41 387 L39 419 L87 430 L152 399 L168 387 L165 313Z',
+'M128 219 L103 228 L77 270 L82 323 L103 347 L162 360 L177 364 L185 345 L183 287 L144 263Z',
+'M87 209 L52 230 L41 253 L27 323 L60 323 L97 278 L107 258Z',
+'M131 145 L101 151 L74 189 L80 214 L92 224 L132 217 L148 216 L157 185 L147 169Z',
+'M47 169 L27 153 L6 173 L0 205 L34 210 L54 211Z',
+'M139 140 L87 115 L46 140 L41 159 L46 198 L51 216 L93 203 L96 168Z',
+'M139 166 L127 170 L133 182 L140 182Z']},
+{name:'TORN',colors:'obrttcfte',L:[
+'M74 185 L113 163 L131 228 L95 268 L60 229Z',
+'M93 144 L126 141 L139 240 L149 339 L143 409 L143 482 L84 482 L110 456 L98 408 L68 330 L65 228Z',
+'M111 305 L153 316 L158 357 L139 378 L126 396 L111 397 L100 415 L89 411 L83 422 L74 416 L63 429 L68 412 L81 391 L89 365Z',
+'M89 152 L115 161 L112 226 L74 278 L51 298 L41 309 L48 275 L61 213 L73 173Z',
+'M112 198 L143 219 L156 317 L138 354 L94 371 L69 324 L83 279Z',
+'M100 159 L135 157 L143 179 L141 200 L156 235 L171 281 L196 336 L178 318 L176 332 L156 310 L148 325 L133 273 L128 261 L115 254 L114 244 L105 236 L99 215 L88 205 L85 181Z',
+'M77 71 L94 93 L116 110 L106 138 L89 149 L66 143 L47 126 L55 103Z',
+'M20 94 L73 48 L153 48 L141 59 L183 108 L164 108 L186 154 L152 144 L149 180 L116 165 L103 125 L85 88 L73 71 L49 95Z',
+'M69 97 L78 99 L76 113 L66 111Z'],R:[
+'M130 187 L83 163 L77 222 L117 272 L140 235Z',
+'M111 145 L81 141 L73 231 L60 345 L57 401 L61 482 L113 482 L102 449 L103 414 L142 324 L142 228Z',
+'M93 305 L44 321 L49 350 L73 386 L70 400 L96 389 L112 419 L112 403 L124 422 L122 409 L130 419 L133 406 L125 395 L122 357Z',
+'M115 152 L94 166 L86 219 L118 287 L149 286 L156 285 L146 279 L147 218 L131 173Z',
+'M92 198 L56 226 L55 312 L55 355 L101 358 L144 321 L126 271Z',
+'M104 159 L62 159 L67 183 L57 197 L55 241 L36 273 L23 322 L28 318 L37 319 L50 315 L48 317 L76 277 L72 259 L92 252 L91 247 L96 242 L108 210 L114 203 L119 181Z',
+'M127 71 L115 90 L82 111 L101 144 L116 147 L131 146 L163 121 L145 105Z',
+'M186 87 L135 38 L45 52 L52 67 L24 100 L47 116 L31 145 L47 144 L61 161 L78 165 L97 126 L125 84 L127 73 L156 93Z',
+'M135 98 L127 99 L127 112 L138 113Z']}
+];
+
+</script><script>
+'use strict';
+const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rad=a=>a*Math.PI/180, lerp=(a,b,t)=>a+(b-a)*t;
+const bc=$('builder'), gc=$('gameCanvas'), B=bc.getContext('2d'), G=gc.getContext('2d'), W=1024,H=530, FLOOR=415, END=2370;
+const shade=document.createElement('canvas');shade.width=W;shade.height=H;const S=shade.getContext('2d');
+const originalCfg=[{hip:345,near:4,far:2,head:5},{hip:396,near:3,far:4,head:5},{hip:365,near:5,far:3,head:6}];
+const parse=d=>Array.from(d.matchAll(/[ML]\s*(-?[\d.]+)\s+(-?[\d.]+)/g),m=>[+m[1],+m[2]]);
+function clip(a,y,lower){let out=[];for(let i=0;i<a.length;i++){let p=a[i],q=a[(i+1)%a.length],u=lower?p[1]>=y:p[1]<=y,v=lower?q[1]>=y:q[1]<=y;if(u)out.push(p);if(u!==v)out.push([p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1]),y]);}return out}
+function shape(a){return a.map(parse)}
+const ART=RAW.map((a,k)=>{let c=originalCfg[k];let sides={};for(let dir of ['R','L']){let p=shape(a[dir]), make=(idx,pts=p[idx])=>({pts,color:PALETTE[a.colors[idx]]});sides[dir]={body:[make(1,clip(p[1],c.hip,false)),...p.slice(2,c.head).map((_,i)=>i+2).filter(i=>i!==c.near&&i!==c.far).map(i=>make(i))],leg:[make(1,clip(p[1],c.hip,true))],arm:[make(c.near)],far:[make(c.far)],head:p.slice(c.head,8).map((_,i)=>make(c.head+i)),eye:[make(8)]};}return sides});
+let style=0, selected='arm1', mode='edit', design, state=null, keys={}, autoAim=true, manualAim=null, last=0, best=null;
+try{best=Number(localStorage.getItem('hunan-morning-best-v1'))||null}catch(e){}
+const labels={head:'頭',body:'胴体',arm1:'腕 A',arm2:'腕 B',leg1:'足 A',leg2:'足 B',eye1:'目 A',eye2:'目 B'};
+function defaults(){return {head:{x:0,y:-91,size:1,angle:0},body:{x:0,y:-36,size:1,angle:0},arm1:{x:9,y:-64,size:1,angle:0},arm2:{x:-10,y:-62,size:1,angle:0},leg1:{x:8,y:0,size:1,angle:0},leg2:{x:-8,y:0,size:1,angle:0},eye1:{x:16,y:-94,size:1,angle:0},eye2:{x:10,y:-102,size:1,angle:0}}}
+design=defaults();
+function fmt(ms){let m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(Math.floor(ms)%1000).padStart(3,'0')}
+function bestLabel(){$('best').textContent='BEST '+(best===null?'—':fmt(best))}
+bestLabel();
+function poly(ctx,pts,color){if(pts.length<3)return;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#3f2d2529';ctx.lineWidth=.7;ctx.stroke()}
+function bounds(layers){let p=layers.flatMap(v=>v.pts);let x=p.map(v=>v[0]),y=p.map(v=>v[1]);return [Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]}
+function drawArt(ctx,layers,x,y,w,h,anchor='center',angle=0){let [a,b,c,d]=bounds(layers),ax=anchor==='top'?w/2:w/2,ay=anchor==='top'?0:h/2;ctx.save();ctx.translate(x,y);ctx.rotate(angle);for(let l of layers){poly(ctx,l.pts.map(([px,py])=>[(px-a)/Math.max(1,c-a)*w-ax,(py-b)/Math.max(1,d-b)*h-ay]),l.color)}ctx.restore()}
+function legInfo(d=design){let a=d.leg1,b=d.leg2;let l1=53*a.size,l2=53*b.size;let diff=Math.abs((a.y+l1)-(b.y+l2));let spread=Math.abs(a.x-b.x);return {height:Math.max(a.y+l1,b.y+l2,24),speed:clamp(100+(l1+l2)*1.22-diff*2.1-Math.abs(spread-16)*.85-(Math.abs(a.angle)+Math.abs(b.angle))*.45,42,295),wobble:clamp(diff*.012+Math.abs(spread-16)*.006,0,.45),diff}}
+function armLength(p){return 61*p.size}
+function handPos(name,pose,target){let p=design[name],x=pose.x+p.x*pose.dir,y=pose.y+p.y,dx=target.x-x,dy=target.y-y,ang=Math.atan2(dy,dx);if(!Number.isFinite(ang))ang=Math.PI/2;let reach=armLength(p),l=Math.min(reach,Math.hypot(dx,dy));return {x:x+Math.cos(ang)*l,y:y+Math.sin(ang)*l,ax:x,ay:y,ang,l,reach}}
+function eyeAngle(p,dir){return dir===1?rad(p.angle):Math.PI-rad(p.angle)}
+function visionData(pose){return ['eye1','eye2'].map(n=>{let p=design[n];return {x:pose.x+p.x*pose.dir,y:pose.y+p.y,a:eyeAngle(p,pose.dir),range:310*p.size,wide:Math.abs(p.angle)>52||p.x<0}})}
+function drawPerson(ctx,pose,target,editor=false){let dir=pose.dir, a=ART[style][dir===1?'R':'L'];let ph=pose.phase||0, moving=pose.moving||false, d=design;ctx.save();ctx.translate(pose.x,pose.y);let loc=n=>({x:d[n].x*dir,y:d[n].y});let wobble=moving?Math.sin(ph)*legInfo().wobble:0;
+for(let n of ['leg2','leg1']){let p=d[n],v=loc(n),angle=rad(p.angle)*dir+(moving?Math.sin(ph+(n==='leg2'?Math.PI:0))*.55:0)+wobble;drawArt(ctx,a.leg,v.x,v.y,24*p.size,53*p.size,'top',angle)}
+let body=loc('body');drawArt(ctx,a.body,body.x,body.y,49*d.body.size,77*d.body.size,'center',rad(d.body.angle)*dir);
+for(let n of ['arm2','arm1']){let p=d[n],v=loc(n);let hp=target?handPos(n,pose,target):null;let swing=hp?hp.ang-Math.PI/2:rad(p.angle)*dir+(moving?Math.sin(ph+(n==='arm1'?Math.PI:0))*.5:0);let len=hp?Math.max(8,hp.l):armLength(p);drawArt(ctx,n==='arm1'?a.arm:a.far,v.x,v.y,22*p.size,len,'top',swing);let hx=v.x+Math.sin(-swing)*len,hy=v.y+Math.cos(swing)*len;ctx.fillStyle='#b9a388';ctx.beginPath();ctx.arc(hx,hy,5*p.size,0,Math.PI*2);ctx.fill()}
+let h=loc('head');drawArt(ctx,a.head,h.x,h.y,64*d.head.size,56*d.head.size,'center',rad(d.head.angle)*dir);
+for(let n of ['eye2','eye1']){let p=d[n],v=loc(n);drawArt(ctx,a.eye,v.x,v.y,6*p.size,10*p.size,'center',eyeAngle(p,dir));if(editor){ctx.strokeStyle='#8e3936';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(v.x,v.y);ctx.lineTo(v.x+Math.cos(eyeAngle(p,dir))*25,v.y+Math.sin(eyeAngle(p,dir))*25);ctx.stroke()}}
+ctx.restore();}
+function drawEditor(){B.clearRect(0,0,680,470);B.fillStyle='#e9dfce';B.fillRect(0,0,680,470);B.strokeStyle='#b5a38d45';for(let x=0;x<680;x+=25){B.beginPath();B.moveTo(x,0);B.lineTo(x,470);B.stroke()}for(let y=0;y<470;y+=25){B.beginPath();B.moveTo(0,y);B.lineTo(680,y);B.stroke()}B.save();B.translate(340,310);B.scale(2.2,2.2);drawPerson(B,{x:0,y:0,dir:1},null,true);for(let n of Object.keys(labels)){let p=design[n];B.beginPath();B.arc(p.x,p.y,4,0,Math.PI*2);B.fillStyle=n===selected?'#a73532':'#fff5df';B.fill();B.strokeStyle='#704b37';B.lineWidth=1;B.stroke();if(n===selected){B.fillStyle='#743630';B.font='6px sans-serif';B.fillText(labels[n],p.x+6,p.y-4)}}B.restore();B.fillStyle='#756557';B.font='12px sans-serif';B.fillText('CUT PAPER / BODY ASSEMBLY',16,22);updateStats()}
+function updateStats(){let l=legInfo();$('stats').innerHTML='<span>腕 A 到達距離 '+Math.round(armLength(design.arm1))+'</span><span>腕 B 到達距離 '+Math.round(armLength(design.arm2))+'</span><span>推定歩行速度 '+Math.round(l.speed)+'</span><span>脚の高さ差 '+Math.round(l.diff)+'</span>'}
+function fields(){let p=design[selected];$('parts').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.part===selected));let defs=[['x','左右位置',-75,75,1],['y','上下位置',-145,45,1],['size','大きさ',.45,1.8,.05],['angle',selected.startsWith('eye')?'見る方向':'角度',-180,180,5]];$('fields').innerHTML=defs.map(([k,l,min,max,step])=>'<label class="field"><span>'+l+'</span><input data-field="'+k+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+p[k]+'"><output>'+p[k]+'</output></label>').join('');$('fields').querySelectorAll('input').forEach(i=>i.oninput=()=>{p[i.dataset.field]=+i.value;i.nextElementSibling.textContent=i.value;drawEditor()})}
+Object.entries(labels).forEach(([n,l])=>{let b=document.createElement('button');b.textContent=l;b.dataset.part=n;b.onclick=()=>{selected=n;fields();drawEditor()};$('parts').append(b)});
+RAW.forEach((a,i)=>{let b=document.createElement('button');b.textContent=a.name;b.onclick=()=>{style=i;document.querySelectorAll('#styles button').forEach((x,j)=>x.classList.toggle('active',j===i));drawEditor()};b.classList.toggle('active',i===0);$('styles').append(b)});
+let drag=false;function editPoint(e){let r=bc.getBoundingClientRect();return{x:((e.clientX-r.left)*680/r.width-340)/2.2,y:((e.clientY-r.top)*470/r.height-310)/2.2}}
+bc.onpointerdown=e=>{let v=editPoint(e),closest=Object.keys(labels).sort((a,b)=>Math.hypot(design[a].x-v.x,design[a].y-v.y)-Math.hypot(design[b].x-v.x,design[b].y-v.y))[0];if(Math.hypot(design[closest].x-v.x,design[closest].y-v.y)<15)selected=closest;drag=true;bc.setPointerCapture(e.pointerId);fields();drawEditor()};bc.onpointermove=e=>{if(!drag)return;let v=editPoint(e);design[selected].x=clamp(Math.round(v.x),-75,75);design[selected].y=clamp(Math.round(v.y),-145,45);fields();drawEditor()};bc.onpointerup=bc.onpointercancel=()=>drag=false;
+$('reset').onclick=()=>{design=defaults();fields();drawEditor()};$('random').onclick=()=>{design=defaults();for(let n of ['arm1','arm2','leg1','leg2','eye1','eye2']){let p=design[n];p.x+=Math.round((Math.random()-.5)*50);p.y+=Math.round((Math.random()-.5)*38);p.size=Math.round((.55+Math.random()*1.1)*20)/20;p.angle=n.startsWith('eye')?Math.round((Math.random()-.5)*30)*5:Math.round((Math.random()-.5)*8)*5}fields();drawEditor()};
+function show(m){mode=m;for(let n of ['editor','game','result'])$(n).style.display=n===m?(m==='editor'?'grid':'block'):'none';keys={}}
+function floorAt(x){if(x>=1230&&x<1370)return FLOOR-((x-1230)/140)*38;if(x>=1370&&x<1510)return FLOOR-38;if(x>=1510&&x<1650)return FLOOR-38+((x-1510)/140)*38;if(x>=1840&&x<1900)return FLOOR-((x-1840)/60)*22;if(x>=1900&&x<2000)return FLOOR-22;if(x>=2000&&x<2060)return FLOOR-22+((x-2000)/60)*22;return FLOOR}
+const brush={x:385,y:FLOOR-83},bag={x:698,y:FLOOR-41};
+function start(){state={x:135,y:FLOOR-legInfo().height,vy:0,dir:1,phase:0,moving:false,ground:true,brush:false,held:null,bag:false,progress:0,start:performance.now(),camera:0,notice:'',noticeUntil:0};autoAim=true;manualAim=null;$('aimAuto').textContent='自動照準 ON';$('taskBrush').textContent='○ 歯磨き';$('taskBag').textContent='○ 鞄';$('taskBrush').className=$('taskBag').className='';show('game');last=performance.now()}
+function targetNow(){if(state.held==='brush')return {x:state.x+(design.head.x+20*design.head.size)*state.dir,y:state.y+design.head.y+13*design.head.size,type:'mouth'};let list=[];if(!state.brush)list.push({...brush,type:'brush'});if(!state.bag)list.push({...bag,type:'bag'});list.sort((a,b)=>Math.hypot(a.x-state.x,a.y-state.y)-Math.hypot(b.x-state.x,b.y-state.y));return list[0]||null}
+function actionPoint(t){return !autoAim&&manualAim?manualAim:t}
+function nearestHand(t,aim=t){let hs=['arm1','arm2'].filter(n=>!(state.bag&&n===state.bagArm)).map(n=>({...handPos(n,state,aim),n}));hs.sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y));return hs[0]}
+function note(t){state.notice=t;state.noticeUntil=performance.now()+1000}
+function finish(){let t=performance.now()-state.start,newBest=best===null||t<best;if(newBest){best=t;try{localStorage.setItem('hunan-morning-best-v1',String(best))}catch(e){}}bestLabel();$('finalTime').textContent=fmt(t);$('resultText').textContent=newBest?'自己最高記録を更新！':'自己最高記録 '+fmt(best);show('result')}
+function update(dt){let s=state,l=legInfo(),m=(keys.right?1:0)-(keys.left?1:0);s.moving=!!m;if(m){s.dir=m;s.x=clamp(s.x+m*l.speed*dt*(1-.12*Math.abs(Math.sin(s.phase))*Math.min(1,l.diff/25)),35,END);s.phase+=dt*(7+50/(design.leg1.size+design.leg2.size+2))}let ground=floorAt(s.x)-l.height;if(keys.jump&&s.ground){s.vy=-255;s.ground=false}if(!s.ground){s.vy+=720*dt;s.y+=s.vy*dt;if(s.y>=ground){s.y=ground;s.vy=0;s.ground=true}}else s.y=ground;
+let t=targetNow();if(keys.act&&t){let aim=actionPoint(t),hp=nearestHand(t,aim),gap=hp?Math.hypot(hp.x-t.x,hp.y-t.y):999;if(gap<=12){if(t.type==='brush'){s.held='brush';s.brushArm=hp.n;s.progress=0;note('歯ブラシを取った。口へ運ぼう');keys.act=false}else if(t.type==='mouth'){s.progress+=dt;if(s.progress>=1.15){s.brush=true;s.held=null;s.progress=0;note('歯磨き完了');$('taskBrush').textContent='✓ 歯磨き';$('taskBrush').className='done';keys.act=false}}else if(t.type==='bag'){s.bag=true;s.bagArm=hp.n;note('鞄を取った');$('taskBag').textContent='✓ 鞄';$('taskBag').className='done';keys.act=false}}else{if(t.type==='mouth')s.progress=Math.max(0,s.progress-dt*.7);note('手が届かない。位置を調整しよう')}}else if(t?.type==='mouth')s.progress=Math.max(0,s.progress-dt*.4);
+if(s.x>=875&&s.x<980&&(!s.brush||!s.bag)){s.x=Math.min(s.x,886);if(m>0)note('歯磨きと鞄の準備を終えてから出発')}
+if(s.x>=END-36&&s.brush&&s.bag){finish();return}
+s.camera=clamp(lerp(s.camera,s.x-W*.43,Math.min(1,dt*8)),0,END-W+100);$('clock').textContent=fmt(performance.now()-s.start);$('place').textContent=s.x<930?'自宅':s.x<2160?'通勤路':'会社';$('act').textContent=s.held==='brush'?'歯磨き / 長押し':t?.type==='brush'?'歯ブラシ / E':t?.type==='bag'?'鞄を取る / E':'操作 / E';
+let hint=performance.now()<s.noticeUntil?s.notice:s.held==='brush'?'E を押し続けて口に歯ブラシを届かせる':!s.brush?'洗面台へ移動して歯ブラシを取る':!s.bag?'鞄のそばへ移動して E': '右へ進んで会社に到着しよう';$('hint').textContent=hint+(s.held==='brush'?' '+Math.round(s.progress/1.15*100)+'%':'')}
+function rect(ctx,x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);ctx.strokeStyle='#57483c25';ctx.strokeRect(x,y,w,h)}
+function textAt(ctx,t,x,y,size=14,col='#584638'){ctx.fillStyle=col;ctx.font=size+'px system-ui,sans-serif';ctx.fillText(t,x,y)}
+function drawWorld(ctx){ctx.fillStyle='#d4c7ac';ctx.fillRect(0,0,2600,H);rect(ctx,0,85,925,330,'#e6dbc6');rect(ctx,0,85,925,12,'#a89a80');rect(ctx,0,415,925,115,'#baa384');for(let x=0;x<925;x+=62){ctx.strokeStyle='#ac927055';ctx.beginPath();ctx.moveTo(x,415);ctx.lineTo(x+45,H);ctx.stroke()}
+rect(ctx,32,310,190,100,'#82725e');rect(ctx,42,285,170,36,'#b9b5a0');rect(ctx,45,285,46,22,'#efe7d4');rect(ctx,30,265,14,145,'#6f5b49');textAt(ctx,'BED',45,258);
+rect(ctx,292,315,150,100,'#9a8e76');rect(ctx,276,310,183,16,'#e9e2d1');rect(ctx,328,212,94,82,'#b0c4bd');rect(ctx,335,219,80,67,'#c7d4cb');rect(ctx,361,291,8,20,'#756d60');rect(ctx,361,289,19,6,'#756d60');textAt(ctx,'WASH',302,202);
+rect(ctx,615,375,137,40,'#927d61');rect(ctx,620,363,125,14,'#bda482');textAt(ctx,'BAG',650,349);
+rect(ctx,856,190,58,225,'#806f59');rect(ctx,863,199,44,216,'#a79272');rect(ctx,895,300,6,8,'#e6d4a6');textAt(ctx,'EXIT',863,177);
+ctx.fillStyle='#c7d0bc';ctx.fillRect(925,0,1650,415);for(let x=960;x<2150;x+=185){let h=130+(x%4)*40;rect(ctx,x,415-h,135,h,'#aeb7a7');for(let i=0;i<3;i++)rect(ctx,x+15+i*38,430-h,23,30,'#e2ddc4');rect(ctx,x+50,365,34,50,'#8f9988')}
+ctx.beginPath();ctx.moveTo(925,FLOOR);for(let x=925;x<=2600;x+=5)ctx.lineTo(x,floorAt(x));ctx.lineTo(2600,H);ctx.lineTo(925,H);ctx.closePath();ctx.fillStyle='#8d8b72';ctx.fill();ctx.strokeStyle='#5f6455';ctx.lineWidth=2;ctx.stroke();rect(ctx,2160,90,340,325,'#8b9b9a');rect(ctx,2180,107,300,42,'#e5d8b8');textAt(ctx,'OFFICE',2255,136,25,'#3d4543');for(let x=2185;x<2470;x+=65)rect(ctx,x,180,50,65,'#c8d3c5');rect(ctx,2300,275,112,140,'#485b59');rect(ctx,2310,287,92,128,'#9daaa2');textAt(ctx,'GOAL',2325,263,18);
+if(!state.brush&&state.held!=='brush'){rect(ctx,brush.x-3,brush.y-18,6,29,'#903232');rect(ctx,brush.x-7,brush.y-20,14,8,'#e9e0c4')}
+if(!state.bag){rect(ctx,bag.x-19,bag.y-13,38,29,'#77503b');ctx.strokeStyle='#77503b';ctx.lineWidth=4;ctx.strokeRect(bag.x-8,bag.y-21,16,9)}
+}
+function renderGame(){let s=state;G.clearRect(0,0,W,H);G.save();G.translate(-s.camera,0);drawWorld(G);let target=targetNow(),aim=actionPoint(target);if(aim&&Math.abs(aim.x-s.x)>155)aim=null;let actual=aim&&(keys.act||Math.abs(aim.x-s.x)<112)?aim:null;drawPerson(G,s,actual);
+if(s.held==='brush'){let n=s.brushArm||'arm1',hp=handPos(n,s,actionPoint(target));rect(G,hp.x-2,hp.y-12,5,17,'#903232');rect(G,hp.x-5,hp.y-14,11,5,'#e9e0c4')}
+if(s.bag){let p=design[s.bagArm||'arm2'];let x=s.x+p.x*s.dir,y=s.y+p.y+armLength(p);rect(G,x-15,y-2,30,24,'#77503b');G.strokeStyle='#77503b';G.lineWidth=3;G.strokeRect(x-6,y-9,12,8)}
+if(actual){let h=nearestHand(target||actual,actual);if(h){G.strokeStyle='#f9ebc7aa';G.lineWidth=1;G.beginPath();G.arc(h.ax,h.ay,h.reach,0,Math.PI*2);G.stroke();G.beginPath();G.arc(actual.x,actual.y,5,0,Math.PI*2);G.stroke()}}
+G.restore();
+let eyes=visionData(s),spread=Math.abs(eyes[0].a-eyes[1].a),wide=eyes.some(e=>e.wide)||spread>1.15;
+S.clearRect(0,0,W,H);S.globalCompositeOperation='source-over';S.fillStyle='rgba(24,26,27,.91)';S.fillRect(0,0,W,H);S.globalCompositeOperation='destination-out';
+for(let e of eyes){let x=e.x-s.camera,y=e.y,r=e.range,half=wide?1.12:.69;S.save();S.translate(x,y);S.rotate(e.a);let grad=S.createRadialGradient(0,0,0,0,0,r);grad.addColorStop(0,wide?'rgba(0,0,0,.68)':'rgba(0,0,0,1)');grad.addColorStop(.65,wide?'rgba(0,0,0,.58)':'rgba(0,0,0,1)');grad.addColorStop(1,'rgba(0,0,0,0)');S.fillStyle=grad;S.beginPath();S.moveTo(0,0);S.arc(0,0,r,-half,half);S.closePath();S.fill();S.restore()}
+let x=s.x-s.camera,y=s.y-46;let g=S.createRadialGradient(x,y,12,x,y,105);g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(.55,'rgba(0,0,0,.8)');g.addColorStop(1,'rgba(0,0,0,0)');S.fillStyle=g;S.fillRect(x-105,y-105,210,210);S.globalCompositeOperation='source-over';
+if(wide){G.save();G.filter='blur(2.2px)';G.drawImage(gc,0,0);G.restore()}G.drawImage(shade,0,0);
+if(s.held==='brush'){G.fillStyle='#f2e4cd';G.fillRect(20,20,155,9);G.fillStyle='#9b413a';G.fillRect(20,20,155*clamp(s.progress/1.15,0,1),9)}
+}
+function frame(now){let dt=clamp((now-last)/1000,0,.05);last=now;if(mode==='game'){update(dt);if(mode==='game')renderGame()}requestAnimationFrame(frame)}
+const keymap={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',' ':'jump',e:'act',Enter:'act'};
+window.addEventListener('keydown',e=>{if(mode==='game'&&keymap[e.key]){e.preventDefault();keys[keymap[e.key]]=true}});window.addEventListener('keyup',e=>{if(keymap[e.key])keys[keymap[e.key]]=false});window.addEventListener('blur',()=>keys={});
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
+gc.onpointerdown=e=>{gc.setPointerCapture(e.pointerId);setAim(e)};gc.onpointermove=e=>{if(e.buttons)setAim(e)};function setAim(e){let r=gc.getBoundingClientRect();manualAim={x:(e.clientX-r.left)*W/r.width+state.camera,y:(e.clientY-r.top)*H/r.height};autoAim=false;$('aimAuto').textContent='自動照準 OFF'}
+$('aimAuto').onclick=()=>{autoAim=!autoAim;$('aimAuto').textContent='自動照準 '+(autoAim?'ON':'OFF')};
+$('start').onclick=$('retry').onclick=start;$('abort').onclick=$('editAgain').onclick=()=>{show('editor');fields();drawEditor()};
+fields();drawEditor();show('editor');requestAnimationFrame(frame);
+</script></body></html>

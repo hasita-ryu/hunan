@@ -1547,6 +1547,20 @@ function stepWorld(dt) {
   let a = axis * dir * (s.seek ? 0.38 : 1);
   if (s.fall) a = 0;
   else if (s.stumble) a *= 0.08;
+  // Stop pushing into a vertical face until the feet or head clear it.
+  // Without this the hip motors climb the wall or force the neck down.
+  if (a > 0 && !s.fall) {
+    const sole = max(...[6,7].filter(i=>B[i]).map(i=>world(B[i],0,leg(body[i])).y))
+    const crown = pos(B[1]).y - 21 * body[1].h
+    let limit = Infinity
+    for (const [cx,width,height] of obstacles) {
+      const edge=(cx-s.x)*dir-width/2
+      if(edge>-5 && sole > -height + 3) limit=min(limit,edge-32)
+    }
+    const awning = (1370-s.x)*dir-99
+    if(awning>-6 && crown < -135) limit=min(limit,awning-43)
+    if(limit<14) a=min(a,clamp(limit*.065,-.25,1))
+  }
   let vx = torso.getLinearVelocity().x * M;
   s.walk = mix(s.walk, abs(a), dt * 12);
   s.phase += dt * (4 + abs(vx) * 0.085) * min(1, abs(a) * 4);

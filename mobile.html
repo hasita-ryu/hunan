@@ -507,7 +507,7 @@ for (const event of ["pagehide", "pageshow"])
 onresize = resize;
 onblur = resetInput;
 document.onvisibilitychange = resetInput;
-onorientationchange = resetInput;
+window.addEventListener("orientationchange", resetInput);
 resize();
 function paper(c, d) {
   g.fillStyle = c;
